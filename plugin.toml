@@ -1,0 +1,316 @@
+id = "community.liferay"
+name = "Liferay"
+version = "0.1.0"
+description = "Liferay DXP and Portal development support for OpenIDEA: Liferay Workspace detection, Gradle/Blade CLI tasks, Tomcat/WildFly server control, bnd.bnd language, service.xml navigation and inspections, OSGi .config and Language.properties."
+authors = ["Carlos"]
+license = "Apache-2.0"
+change-notes = "0.1.0 — initial release: Liferay Workspace & Blade/Gradle integration, server run configurations, bnd.bnd language, service.xml inspections & navigation, OSGi .config & Language.properties support, Liferay tool window."
+categories = ["frameworks", "languages", "tools"]
+icon = "icons/liferay.svg"
+engines.openidea = "^1.19"
+wasm = "dist/plugin.wasm"
+activation = [
+    "on-language:bnd",
+    "on-language:osgi-config",
+    "on-file:**/bnd.bnd",
+    "on-file:**/service.xml",
+    "on-file:**/gradle.properties",
+    "on-view:liferay-workspace",
+    "on-command:*",
+]
+
+[capabilities]
+required = ["project.read", "storage"]
+optional = [
+    "project.write",
+    "events",
+    "process:blade",
+    "process:gradle",
+    "process:gradlew",
+    "process:catalina.sh",
+    "process:standalone.sh",
+    "process:tail",
+]
+
+[capabilities.reasons]
+"project.read" = "Reads Liferay Workspace metadata, bnd.bnd, service.xml, .config and Language.properties files."
+"storage" = "Remembers selected Liferay bundle path and workspace preferences."
+"project.write" = "Creates module configuration files and quick-fix edits when requested."
+"events" = "Refreshes the Liferay Workspace tool window when project files change."
+"process:blade" = "Runs Blade CLI commands such as create, deploy, watch and server control."
+"process:gradle" = "Runs Gradle tasks (deploy, watch, buildService, initBundle) when no wrapper is used."
+"process:gradlew" = "Runs the Liferay Workspace Gradle wrapper (./gradlew)."
+"process:catalina.sh" = "Starts, debugs and stops the Liferay Tomcat bundle."
+"process:standalone.sh" = "Starts and debugs the Liferay WildFly bundle."
+"process:tail" = "Streams Liferay server log files into an OpenIDEA log tab."
+
+# --- Languages ----------------------------------------------------------------
+
+[[contributes.languages]]
+path = "languages/bnd.toml"
+
+[[contributes.languages]]
+path = "languages/osgi-config.toml"
+
+# --- Editor Providers ---------------------------------------------------------
+
+[[contributes.providers]]
+kinds = ["completion", "hover", "diagnostics", "code-actions"]
+languages = ["bnd"]
+
+[[contributes.providers]]
+kinds = ["completion", "hover", "diagnostics"]
+languages = ["osgi-config"]
+
+[[contributes.providers]]
+kinds = ["completion", "hover", "diagnostics", "definition", "line-markers"]
+languages = ["xml"]
+
+[[contributes.providers]]
+kinds = ["completion", "hover", "definition", "line-markers"]
+languages = ["java"]
+
+[[contributes.providers]]
+kinds = ["completion", "hover", "diagnostics"]
+languages = ["properties"]
+
+# --- Run Configurations & Run Anything ----------------------------------------
+
+[[contributes.runConfigurations]]
+files = ["gradle.properties", "settings.gradle", "pom.xml"]
+
+[[contributes.runDetectors]]
+id = "blade-deploy"
+name = "Blade: Deploy Workspace"
+files = ["gradle.properties", "settings.gradle"]
+command = "blade"
+args = ["gw", "deploy"]
+
+[[contributes.runDetectors]]
+id = "blade-watch"
+name = "Blade: Watch Modules"
+files = ["gradle.properties", "settings.gradle"]
+command = "blade"
+args = ["gw", "watch"]
+
+[[contributes.runDetectors]]
+id = "blade-init-bundle"
+name = "Blade: Init Bundle"
+files = ["gradle.properties", "settings.gradle"]
+command = "blade"
+args = ["gw", "initBundle"]
+
+[[contributes.runDetectors]]
+id = "blade-build-service"
+name = "Blade: Build Service"
+files = ["gradle.properties", "settings.gradle"]
+command = "blade"
+args = ["gw", "buildService"]
+
+[[contributes.runAnything]]
+prefix = "blade"
+title = "Liferay Blade CLI"
+
+[[contributes.runAnything]]
+prefix = "liferay"
+title = "Liferay Workspace"
+
+# --- Tool Window --------------------------------------------------------------
+
+[[contributes.views]]
+id = "liferay-workspace"
+title = "Liferay"
+icon = "icons/liferay.svg"
+location = "right"
+
+# --- Commands -----------------------------------------------------------------
+
+[[contributes.commands]]
+id = "workspace.refresh"
+title = "Liferay: Refresh Workspace"
+category = "Liferay"
+
+[[contributes.commands]]
+id = "workspace.init-bundle"
+title = "Liferay: Init Bundle"
+category = "Liferay"
+
+[[contributes.commands]]
+id = "workspace.deploy"
+title = "Liferay: Deploy Module / Workspace"
+category = "Liferay"
+
+[[contributes.commands]]
+id = "workspace.watch"
+title = "Liferay: Watch Modules (Hot Deploy)"
+category = "Liferay"
+
+[[contributes.commands]]
+id = "workspace.build-service"
+title = "Liferay: Build Service (Service Builder)"
+category = "Liferay"
+
+[[contributes.commands]]
+id = "workspace.create-module"
+title = "Liferay: Create Module (Blade CLI)"
+category = "Liferay"
+
+[[contributes.commands]]
+id = "server.start"
+title = "Liferay: Start Server"
+category = "Liferay"
+
+[[contributes.commands]]
+id = "server.debug"
+title = "Liferay: Debug Server (JDWP)"
+category = "Liferay"
+
+[[contributes.commands]]
+id = "server.stop"
+title = "Liferay: Stop Server"
+category = "Liferay"
+
+[[contributes.commands]]
+id = "server.logs"
+title = "Liferay: Tail Server Logs"
+category = "Liferay"
+
+# --- Menus --------------------------------------------------------------------
+
+[[contributes.menus]]
+menu = "tools"
+command = "workspace.deploy"
+
+[[contributes.menus]]
+menu = "tools"
+command = "workspace.watch"
+
+[[contributes.menus]]
+menu = "tools"
+command = "workspace.build-service"
+
+[[contributes.menus]]
+menu = "tools"
+command = "workspace.init-bundle"
+
+[[contributes.menus]]
+menu = "tools"
+command = "workspace.create-module"
+
+[[contributes.menus]]
+menu = "tools"
+command = "server.start"
+
+[[contributes.menus]]
+menu = "tools"
+command = "server.debug"
+
+[[contributes.menus]]
+menu = "tools"
+command = "server.stop"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "workspace.deploy"
+submenu = "Liferay"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "workspace.build-service"
+submenu = "Liferay"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "workspace.create-module"
+submenu = "Liferay"
+
+[[contributes.menus]]
+menu = "viewItem.context"
+view = "liferay-workspace"
+command = "workspace.deploy"
+when = "viewItemKind == module"
+
+[[contributes.menus]]
+menu = "viewItem.context"
+view = "liferay-workspace"
+command = "workspace.build-service"
+when = "viewItemKind == module"
+
+[[contributes.menus]]
+menu = "viewItem.context"
+view = "liferay-workspace"
+command = "server.start"
+when = "viewItemKind == server"
+
+[[contributes.menus]]
+menu = "viewItem.context"
+view = "liferay-workspace"
+command = "server.debug"
+when = "viewItemKind == server"
+
+[[contributes.menus]]
+menu = "viewItem.context"
+view = "liferay-workspace"
+command = "server.stop"
+when = "viewItemKind == server"
+
+# --- Settings -----------------------------------------------------------------
+
+[contributes.settings]
+title = "Liferay"
+schema = "settings.schema.json"
+
+# --- File Templates -----------------------------------------------------------
+
+[[contributes.fileTemplates]]
+id = "liferay-bnd"
+name = "Liferay bnd.bnd"
+fileName = "bnd.bnd"
+path = "templates/bnd.bnd.txt"
+variables = [
+    { name = "BUNDLE_NAME", prompt = "Bundle Name" },
+    { name = "SYMBOLIC_NAME", prompt = "Bundle Symbolic Name" },
+]
+
+[[contributes.fileTemplates]]
+id = "liferay-service-xml"
+name = "Liferay service.xml"
+fileName = "service.xml"
+path = "templates/service.xml.txt"
+variables = [
+    { name = "PACKAGE_PATH", prompt = "Package Path (e.g. com.acme.todo)" },
+    { name = "NAMESPACE", prompt = "Namespace (e.g. ACME)" },
+    { name = "ENTITY_NAME", prompt = "Entity Name (e.g. TodoItem)" },
+]
+
+[[contributes.fileTemplates]]
+id = "liferay-osgi-config"
+name = "Liferay OSGi Configuration (.config)"
+extension = "config"
+path = "templates/osgi.config.txt"
+
+[[contributes.fileTemplates]]
+id = "liferay-language-properties"
+name = "Liferay Language.properties"
+fileName = "Language.properties"
+path = "templates/language.properties.txt"
+
+[[contributes.fileTemplates]]
+id = "liferay-portal-ext"
+name = "Liferay portal-ext.properties"
+fileName = "portal-ext.properties"
+path = "templates/portal-ext.properties.txt"
+
+# --- Snippets -----------------------------------------------------------------
+
+[[contributes.snippets]]
+language = "bnd"
+path = "snippets/bnd.json"
+
+[[contributes.snippets]]
+language = "xml"
+path = "snippets/xml.json"
+
+[[contributes.snippets]]
+language = "java"
+path = "snippets/java.json"

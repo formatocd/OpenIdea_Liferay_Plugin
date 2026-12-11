@@ -1,0 +1,32 @@
+{
+  "Liferay Service Builder Entity": {
+    "prefix": ["sb-entity", "entity"],
+    "body": [
+      "<entity local-service=\"true\" name=\"${1:EntityName}\" remote-service=\"${2:true}\" uuid=\"true\">",
+      "\t<column name=\"${3:entityId}\" primary=\"true\" type=\"long\" />",
+      "\t<column name=\"groupId\" type=\"long\" />",
+      "\t<column name=\"companyId\" type=\"long\" />",
+      "\t<column name=\"userId\" type=\"long\" />",
+      "\t<column name=\"userName\" type=\"String\" />",
+      "\t<column name=\"createDate\" type=\"Date\" />",
+      "\t<column name=\"modifiedDate\" type=\"Date\" />",
+      "\t$0",
+      "</entity>"
+    ],
+    "description": "Insert a Liferay Service Builder <entity> with standard audit columns"
+  },
+  "Liferay Service Builder Column": {
+    "prefix": ["sb-column", "column"],
+    "body": "<column name=\"${1:fieldName}\" type=\"${2:String}\" />$0",
+    "description": "Insert a Service Builder <column> definition"
+  },
+  "Liferay Service Builder Finder": {
+    "prefix": ["sb-finder", "finder"],
+    "body": [
+      "<finder name=\"${1:GroupId}\" return-type=\"${2:Collection}\">",
+      "\t<finder-column name=\"${3:groupId}\" />",
+      "</finder>$0"
+    ],
+    "description": "Insert a Service Builder <finder> definition"
+  }
+}

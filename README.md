@@ -1,0 +1,50 @@
+# Liferay Plugin for OpenIDEA
+
+Plugin nativo (WebAssembly Component / WASI Preview 2 + Rust SDK) para desarrollo con **Liferay DXP / Portal** en [OpenIDEA](https://github.com/l0ng-ai/openidea), inspirado en [Liferay IDE (Eclipse)](https://github.com/liferay/liferay-ide) y [Liferay IntelliJ Plugin](https://github.com/liferay/liferay-intellij-plugin).
+
+## Funcionalidades incluidas
+
+1. **Liferay Workspace y Gradle / Blade CLI**
+   - Detección automática de `gradle.properties` (`liferay.workspace.product`, `liferay.workspace.home.dir`, `liferay.workspace.modules.dir`), Gradle Wrapper (`gradlew`) y módulos (`bnd.bnd`, `service.xml`).
+   - Comandos y menús contextuales: `Init Bundle`, `Deploy`, `Watch (Hot Deploy)`, `Build Service` y asistente interactivo `Create Module (Blade CLI)`.
+   - Integración con **Run Anything** (`blade ...` y `liferay ...`).
+2. **Servidor Liferay (Tomcat / WildFly)**
+   - Detección automática del bundle bajo `bundles/tomcat-*` o `bundles/wildfly-*`.
+   - `ExecutionConfigurations` para **Start**, **Debug (JDWP)** y **Stop**, además de pestaña de logs en streaming (`Tail Server Logs`).
+3. **Lenguaje `bnd.bnd` (`languages/bnd.toml`)**
+   - Resaltado de sintaxis, vista de estructura (*Outline*) y plegado (*Folding*) de líneas con `\`.
+   - Autocompletado, documentación *Hover*, inspecciones en vivo (cabeceras duplicadas, `Bundle-Version` inválido, `Fragment-Host` sin `bundle-version`, cabeceras faltantes) y *Quick Fixes*.
+4. **Service Builder (`service.xml`) y XML de Liferay**
+   - Inspecciones en vivo (`package-path` ausente, entidad sin clave primaria `primary="true"`, entidades/columnas duplicadas, `<finder-column>` hacia columna inexistente, tipos de columna no reconocidos).
+   - Autocompletado de etiquetas, tipos de columna y nombres de columnas en `<finder-column>`.
+   - Navegación bidireccional (*Go to Definition* y *Gutter Line Markers*) entre `<entity name="Foo">` en `service.xml` y `FooLocalServiceImpl.java` / `FooServiceImpl.java`.
+5. **OSGi `.config` y `Language.properties`**
+   - Lenguaje `osgi-config` para archivos Apache Felix `.config`: resaltado, *outline*, *hover* de prefijos de tipo (`B"`, `I"`, `L"`, `F"`, `D"`, `C"`, `S"`), autocompletado y diagnósticos.
+   - `Language.properties` / `Language_*.properties`: diagnósticos de claves duplicadas y comillas simples sin escapar junto a `{0}` (`MessageFormat`), además de autocompletado, *hover* y *Go to Definition* desde Java (`LanguageUtil.get(...)`).
+   - `gradle.properties`: *hover* y autocompletado para propiedades `liferay.workspace.*`.
+6. **Tool Window `Liferay` + Plantillas y Snippets**
+   - Panel lateral con árbol interactivo de Workspace, Servidor y Módulos.
+   - Plantillas en *New File* (`bnd.bnd`, `service.xml`, `.config`, `Language.properties`, `portal-ext.properties`) y *Live Templates / Snippets* para `bnd`, `xml` y `java`.
+
+## Compilación, pruebas e instalación en OpenIDEA (WSL)
+
+Asegúrate de tener Rust con el target `wasm32-wasip2` y el CLI `openidea-plugin` instalado desde tu clon local de OpenIDEA:
+
+```bash
+# 1. Instalar el target WASM (una sola vez)
+rustup target add wasm32-wasip2
+
+# 2. Instalar el CLI openidea-plugin desde tu clon local (si aún no lo tienes)
+cargo install --path ../openidea/crates/ide-host --bin openidea-plugin
+
+# 3. Ejecutar las pruebas unitarias y de integración (MockHost)
+cargo test
+
+# 4. Compilar el componente WASM y validar el paquete completo
+openidea-plugin build
+
+# 5. Enlazar el plugin en OpenIDEA para probarlo en caliente
+openidea-plugin link
+```
+
+Después, en OpenIDEA ve a **Settings › Plugins** y pulsa **Reload** (o instala el `.oiplugin` generado con `openidea-plugin pack`).

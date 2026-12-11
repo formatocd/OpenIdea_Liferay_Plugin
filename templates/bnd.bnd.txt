@@ -1,0 +1,4 @@
+Bundle-Name: ${BUNDLE_NAME}
+Bundle-SymbolicName: ${SYMBOLIC_NAME}
+Bundle-Version: 1.0.0
+Export-Package: ${SYMBOLIC_NAME}.api

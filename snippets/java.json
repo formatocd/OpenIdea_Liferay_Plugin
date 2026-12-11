@@ -1,0 +1,71 @@
+{
+  "Liferay OSGi MVCPortlet Component": {
+    "prefix": ["lr-portlet", "mvcportlet"],
+    "body": [
+      "@Component(",
+      "\tproperty = {",
+      "\t\t\"com.liferay.portlet.display-category=${1:category.sample}\",",
+      "\t\t\"com.liferay.portlet.instanceable=true\",",
+      "\t\t\"javax.portlet.display-name=${2:My Portlet}\",",
+      "\t\t\"javax.portlet.init-param.template-path=/\",",
+      "\t\t\"javax.portlet.init-param.view-template=/view.jsp\",",
+      "\t\t\"javax.portlet.name=${3:com_acme_MyPortlet}\",",
+      "\t\t\"javax.portlet.resource-bundle=content.Language\",",
+      "\t\t\"javax.portlet.security-role-ref=power-user,user\"",
+      "\t},",
+      "\tservice = Portlet.class",
+      ")",
+      "public class ${4:MyPortlet} extends MVCPortlet {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Liferay OSGi @Component MVCPortlet class"
+  },
+  "Liferay MVCRenderCommand": {
+    "prefix": ["lr-render", "mvcrender"],
+    "body": [
+      "@Component(",
+      "\tproperty = {",
+      "\t\t\"javax.portlet.name=${1:com_acme_MyPortlet}\",",
+      "\t\t\"mvc.command.name=${2:/view}\"",
+      "\t},",
+      "\tservice = MVCRenderCommand.class",
+      ")",
+      "public class ${3:ViewMVCRenderCommand} implements MVCRenderCommand {",
+      "\t@Override",
+      "\tpublic String render(RenderRequest renderRequest, RenderResponse renderResponse) {",
+      "\t\t$0",
+      "\t\treturn \"/view.jsp\";",
+      "\t}",
+      "}"
+    ],
+    "description": "Liferay OSGi MVCRenderCommand component"
+  },
+  "Liferay MVCActionCommand": {
+    "prefix": ["lr-action", "mvcaction"],
+    "body": [
+      "@Component(",
+      "\tproperty = {",
+      "\t\t\"javax.portlet.name=${1:com_acme_MyPortlet}\",",
+      "\t\t\"mvc.command.name=${2:/save}\"",
+      "\t},",
+      "\tservice = MVCActionCommand.class",
+      ")",
+      "public class ${3:SaveMVCActionCommand} extends BaseMVCActionCommand {",
+      "\t@Override",
+      "\tprotected void doProcessAction(ActionRequest actionRequest, ActionResponse actionResponse) throws Exception {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Liferay OSGi MVCActionCommand component"
+  },
+  "Liferay @Reference": {
+    "prefix": ["lr-ref", "osgiref"],
+    "body": [
+      "@Reference",
+      "private ${1:UserLocalService} _${2:userLocalService};$0"
+    ],
+    "description": "OSGi Declarative Services @Reference field"
+  }
+}

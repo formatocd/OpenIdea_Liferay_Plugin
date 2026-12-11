@@ -1,0 +1,25 @@
+[package]
+name = "openidea-plugin-liferay"
+version = "0.1.0"
+edition = "2024"
+description = "Liferay DXP / Portal development plugin for OpenIDEA (Workspace, Gradle/Blade, Server, bnd.bnd, service.xml, OSGi .config, Language.properties)"
+license = "Apache-2.0"
+publish = false
+
+# Standalone WASM component plugin (target wasm32-wasip2), outside the OpenIDEA workspace.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+openidea-plugin = { path = "../openidea/sdk/rust/openidea-plugin" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"

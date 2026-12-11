@@ -1,0 +1,6 @@
+id = "bnd"
+name = "OSGi Bnd"
+extensions = ["bnd"]
+filenames = ["bnd.bnd"]
+line-comment = "#"
+indent = { tab-size = 4, insert-spaces = false }

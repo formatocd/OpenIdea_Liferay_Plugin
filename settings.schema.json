@@ -1,0 +1,37 @@
+{
+  "properties": {
+    "buildTool": {
+      "type": "string",
+      "title": "Preferred build runner",
+      "description": "Runner used for deploy, watch, buildService and initBundle commands.",
+      "enum": ["auto", "blade", "gradlew", "gradle"],
+      "default": "auto"
+    },
+    "bundleHome": {
+      "type": "string",
+      "title": "Liferay bundle home (optional override)",
+      "description": "Relative or absolute path to the Liferay bundle directory (defaults to liferay.workspace.home.dir or bundles/).",
+      "default": ""
+    },
+    "debugPort": {
+      "type": "integer",
+      "title": "JDWP Debug Port",
+      "description": "TCP port used when starting Liferay Server in Debug mode.",
+      "default": 8000,
+      "minimum": 1024,
+      "maximum": 65535
+    },
+    "serverType": {
+      "type": "string",
+      "title": "Application Server Type",
+      "enum": ["auto", "tomcat", "wildfly"],
+      "default": "auto"
+    },
+    "enableDiagnostics": {
+      "type": "boolean",
+      "title": "Enable live Liferay diagnostics",
+      "description": "Report inspections in bnd.bnd, service.xml, .config and Language.properties.",
+      "default": true
+    }
+  }
+}

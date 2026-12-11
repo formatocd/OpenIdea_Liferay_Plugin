@@ -1,0 +1,4 @@
+# OSGi Felix Configuration Admin file
+# Naming convention: <configuration.pid>.config or <factory.pid>-<instance>.config
+# Types: String ("val"), Integer (I"10"), Long (L"100"), Boolean (B"true"), Array (["a", "b"])
+enabled=B"true"

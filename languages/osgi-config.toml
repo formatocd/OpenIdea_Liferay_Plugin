@@ -1,0 +1,5 @@
+id = "osgi-config"
+name = "OSGi Felix Config"
+extensions = ["config"]
+line-comment = "#"
+indent = { tab-size = 4, insert-spaces = true }

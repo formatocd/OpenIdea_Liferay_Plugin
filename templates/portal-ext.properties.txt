@@ -1,0 +1,6 @@
+# Liferay Portal External Properties
+include-and-override=portal-developer.properties
+# jdbc.default.driverClassName=org.postgresql.Driver
+# jdbc.default.url=jdbc:postgresql://localhost:5432/lportal
+# jdbc.default.username=lportal
+# jdbc.default.password=lportal

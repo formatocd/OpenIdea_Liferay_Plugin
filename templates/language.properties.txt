@@ -1,0 +1,3 @@
+# Liferay Resource Bundle
+javax.portlet.title=My Portlet
+hello-world=Hello, {0}!

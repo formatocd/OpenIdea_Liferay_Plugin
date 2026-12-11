@@ -1,0 +1,31 @@
+{
+  "Liferay OSGi Bundle Header": {
+    "prefix": ["bnd-header", "bundle"],
+    "body": [
+      "Bundle-Name: ${1:My Module}",
+      "Bundle-SymbolicName: ${2:com.acme.my.module}",
+      "Bundle-Version: ${3:1.0.0}",
+      "Export-Package: ${4:com.acme.my.module.api}$0"
+    ],
+    "description": "Standard Liferay OSGi bundle metadata headers"
+  },
+  "Liferay Fragment Host": {
+    "prefix": ["bnd-fragment", "fragment-host"],
+    "body": [
+      "Fragment-Host: ${1:com.liferay.login.web};bundle-version=\"${2:5.0.0}\"",
+      "-sources: true",
+      "-jsp: *.jsp,*.jspf",
+      "-plugin.jsp: com.liferay.ant.bnd.jsp.JspAnalyzerPlugin$0"
+    ],
+    "description": "Configure a Liferay JSP Fragment Host bundle"
+  },
+  "Liferay Service Builder bnd": {
+    "prefix": ["bnd-service", "liferay-service"],
+    "body": [
+      "Liferay-Require-SchemaVersion: ${1:1.0.0}",
+      "Liferay-Service: true",
+      "-dsannotations-options: inherit$0"
+    ],
+    "description": "Headers required for a Liferay Service Builder implementation module"
+  }
+}
