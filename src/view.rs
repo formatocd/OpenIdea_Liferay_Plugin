@@ -10,15 +10,25 @@ pub const VIEW_ID: &str = "liferay-workspace";
 /// Renders the Liferay Workspace tree view (Workspace metadata, Server actions, and Modules).
 pub fn render(ctx: &Invocation) -> Result<View, Error> {
     let Some(project) = ctx.project() else {
-        return Ok(View::message("Open a Liferay Workspace project to see modules and server controls."));
+        return Ok(View::new(Body::Tree(vec![
+            TreeItem::new("action:new-workspace", "New Liferay Workspace…")
+                .detail("Create a new Gradle or Maven Liferay Workspace")
+                .icon("add"),
+        ]))
+        .button(Button::new("new-workspace", "New Workspace").icon("add"))
+        .status("No project open"));
     };
 
     let ws = inspect_workspace(&project);
     if !ws.is_liferay_workspace {
-        return Ok(View::message(
-            "No Liferay Workspace detected in this project.\n\nExpected gradle.properties (`liferay.workspace.product`), bnd.bnd, or service.xml.",
-        )
-        .button(Button::new("refresh", "Refresh").icon("refresh")));
+        return Ok(View::new(Body::Tree(vec![
+            TreeItem::new("action:new-workspace", "New Liferay Workspace…")
+                .detail("Create a new Gradle or Maven Liferay Workspace (Blade CLI)")
+                .icon("add"),
+        ]))
+        .button(Button::new("new-workspace", "New Workspace").icon("add"))
+        .button(Button::new("refresh", "Refresh").icon("refresh"))
+        .status("No Liferay Workspace detected in this project"));
     }
 
     let mut items = Vec::new();
@@ -29,6 +39,12 @@ pub fn render(ctx: &Invocation) -> Result<View, Error> {
         TreeItem::new("section:workspace", "Workspace")
             .detail(product_label)
             .expandable(true),
+    );
+    items.push(
+        TreeItem::new("action:new-workspace", "New Liferay Workspace…")
+            .parent("section:workspace")
+            .detail("Create a new workspace project")
+            .icon("add"),
     );
     items.push(
         TreeItem::new("action:init-bundle", "Init Bundle")
@@ -118,6 +134,10 @@ pub fn render(ctx: &Invocation) -> Result<View, Error> {
 pub fn handle(event: ViewEvent, ctx: &Invocation) -> Result<(), Error> {
     match event {
         ViewEvent::Button(id) => match id.as_str() {
+            "new-workspace" => {
+                server::new_workspace_wizard()?;
+                Ok(())
+            }
             "refresh" => {
                 host::refresh_view(VIEW_ID);
                 Ok(())
@@ -133,6 +153,10 @@ pub fn handle(event: ViewEvent, ctx: &Invocation) -> Result<(), Error> {
             _ => Ok(()),
         },
         ViewEvent::Activate(key) => match key.as_str() {
+            "action:new-workspace" => {
+                server::new_workspace_wizard()?;
+                Ok(())
+            }
             "action:init-bundle" => {
                 server::run_workspace_task(ctx, "initBundle", None)?;
                 Ok(())

@@ -24,6 +24,7 @@ required = ["project.read", "storage"]
 optional = [
     "project.write",
     "events",
+    "net:releases-cdn.liferay.com",
     "process:blade",
     "process:gradle",
     "process:gradlew",
@@ -37,12 +38,18 @@ optional = [
 "storage" = "Remembers selected Liferay bundle path and workspace preferences."
 "project.write" = "Creates module configuration files and quick-fix edits when requested."
 "events" = "Refreshes the Liferay Workspace tool window when project files change."
+"net:releases-cdn.liferay.com" = "Fetches the official Liferay releases catalog (releases.json) for workspace creation and product version completion."
 "process:blade" = "Runs Blade CLI commands such as create, deploy, watch and server control."
 "process:gradle" = "Runs Gradle tasks (deploy, watch, buildService, initBundle) when no wrapper is used."
 "process:gradlew" = "Runs the Liferay Workspace Gradle wrapper (./gradlew)."
 "process:catalina.sh" = "Starts, debugs and stops the Liferay Tomcat bundle."
 "process:standalone.sh" = "Starts and debugs the Liferay WildFly bundle."
 "process:tail" = "Streams Liferay server log files into an OpenIDEA log tab."
+
+# --- Project Generators (Welcome / File > New Project) ------------------------
+
+[[contributes.projectGenerators]]
+path = "generators/liferay.toml"
 
 # --- Languages ----------------------------------------------------------------
 
@@ -126,6 +133,11 @@ location = "right"
 # --- Commands -----------------------------------------------------------------
 
 [[contributes.commands]]
+id = "workspace.new"
+title = "Liferay: New Liferay Workspace…"
+category = "Liferay"
+
+[[contributes.commands]]
 id = "workspace.refresh"
 title = "Liferay: Refresh Workspace"
 category = "Liferay"
@@ -176,6 +188,10 @@ title = "Liferay: Tail Server Logs"
 category = "Liferay"
 
 # --- Menus --------------------------------------------------------------------
+
+[[contributes.menus]]
+menu = "tools"
+command = "workspace.new"
 
 [[contributes.menus]]
 menu = "tools"

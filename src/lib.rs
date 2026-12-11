@@ -11,6 +11,7 @@
 pub mod bnd;
 pub mod language_props;
 pub mod osgi_config;
+pub mod releases;
 pub mod server;
 pub mod service_xml;
 pub mod view;
@@ -39,6 +40,7 @@ impl Plugin for LiferayPlugin {
 
     fn run_command(&mut self, id: &str, ctx: &Invocation, arg: Option<&str>) -> Result<Option<String>, Error> {
         match id {
+            "workspace.new" => server::new_workspace_wizard(),
             "workspace.refresh" => {
                 host::refresh_view(view::VIEW_ID);
                 Ok(Some("Liferay Workspace refreshed".into()))
@@ -297,5 +299,36 @@ mod tests {
 
         let suggestions = plugin.suggest("/project", "blade", "blade gw");
         assert!(suggestions.iter().any(|s| s.label == "blade gw deploy"));
+    }
+
+    #[test]
+    fn blade_init_args_and_path_joining() {
+        assert_eq!(server::join_path("/home/dev/projects/", "my-ws"), "/home/dev/projects/my-ws");
+        assert_eq!(server::join_path(r"D:\Proyectos\", "my-ws"), r"D:\Proyectos\my-ws");
+
+        let args = server::build_blade_init_args("/home/dev", "gradle", "dxp-2025.q1.0", "my-ws");
+        assert_eq!(
+            args,
+            vec!["init", "--base", "/home/dev", "-b", "gradle", "-v", "dxp-2025.q1.0", "my-ws"]
+        );
+    }
+
+    #[test]
+    fn parses_official_releases_json_and_blade_list() {
+        let json = r#"[
+            {"releaseKey":"dxp-2025.q1.0","product":"dxp","productVersion":"DXP 2025.Q1.0","promoted":"true"},
+            {"releaseKey":"portal-7.4-ga129","product":"portal","productVersion":"Portal 7.4 GA129","promoted":true},
+            {"releaseKey":"dxp-7.3-u10","product":"dxp","productVersion":"DXP 7.3 U10","promoted":"false"}
+        ]"#;
+        let list = releases::parse_releases_json(json);
+        assert_eq!(list.len(), 3);
+        assert!(list[0].promoted);
+        assert!(list[1].promoted);
+        assert!(!list[2].promoted);
+
+        let blade_out = "dxp-2025.q1.0\nportal-7.4-ga129\nSome header text\n";
+        let from_blade = releases::parse_blade_list_output(blade_out);
+        assert_eq!(from_blade.len(), 2);
+        assert_eq!(from_blade[0].release_key, "dxp-2025.q1.0");
     }
 }

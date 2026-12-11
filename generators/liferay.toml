@@ -1,0 +1,68 @@
+id = "liferay-workspace"
+name = "Liferay Workspace"
+group = "Java"
+icon = "project-java"
+order = 5
+description = "A Liferay DXP / Portal Workspace initialized with Blade CLI (Gradle or Maven)."
+
+[[requires]]
+program = "blade"
+version-args = ["version"]
+hint = "Install Liferay Blade CLI: https://learn.liferay.com/w/dxp/building-applications/tooling/blade-cli/installing-and-updating-blade-cli"
+
+[[fields]]
+id = "build"
+label = "Build system:"
+type = "choice"
+segmented = true
+default = "gradle"
+options = [
+  { value = "gradle", label = "Gradle" },
+  { value = "maven", label = "Maven" },
+]
+
+[[fields]]
+id = "product"
+label = "Liferay product:"
+type = "choice"
+default = "dxp-2026.q1.15-lts"
+options = [
+  { value = "dxp-2026.q1.15-lts", label = "DXP 2026.Q1.15 LTS" },
+  { value = "dxp-2025.q1.0", label = "DXP 2025.Q1.0" },
+  { value = "dxp-2024.q4.0", label = "DXP 2024.Q4.0" },
+  { value = "portal-7.4-ga129", label = "Portal 7.4 CE GA129" },
+  { value = "portal-7.4-ga125", label = "Portal 7.4 CE GA125" },
+  { value = "dxp-7.3-u36", label = "DXP 7.3 Update 36" },
+  { value = "custom", label = "Custom product key…" },
+]
+
+[[fields]]
+id = "customProduct"
+label = "Custom product key:"
+type = "text"
+placeholder = "dxp-2026.q1.15-lts"
+default = "dxp-2026.q1.15-lts"
+visible = { product = "custom" }
+
+[[fields]]
+id = "jdk"
+label = "JDK:"
+type = "sdk"
+sdk = "jdk"
+
+[[steps]]
+label = "Creating Liferay Workspace with Blade CLI"
+program = "blade"
+cwd = "parent"
+when = { product = ["dxp-2026.q1.15-lts", "dxp-2025.q1.0", "dxp-2024.q4.0", "portal-7.4-ga129", "portal-7.4-ga125", "dxp-7.3-u36"] }
+args = ["init", "-b", "{{build}}", "-v", "{{product}}", "{{name}}"]
+
+[[steps]]
+label = "Creating Liferay Workspace with Blade CLI"
+program = "blade"
+cwd = "parent"
+when = { product = "custom" }
+args = ["init", "-b", "{{build}}", "-v", "{{customProduct}}", "{{name}}"]
+
+[settings.java]
+jdk = "{{jdk}}"

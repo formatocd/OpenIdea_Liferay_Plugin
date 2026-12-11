@@ -1,6 +1,7 @@
 //! Liferay Gradle/Blade tasks, Tomcat/WildFly Server control,
 //! `ExecutionConfigurations`, and `RunAnything` (`blade ...` / `liferay ...`).
 
+use crate::releases::{self, LiferayRelease};
 use crate::workspace::{ServerType, WorkspaceInfo, inspect_workspace, to_gradle_path, to_relative};
 use openidea_plugin::details::ProcessLog;
 use openidea_plugin::host::Command;
@@ -8,6 +9,18 @@ use openidea_plugin::{
     Error, Invocation, NotificationLevel, OutputMode, PickItem, PluginExecutionConfiguration,
     PluginLaunchConfiguration, PluginRunConfiguration, Project, RunAnythingItem, host,
 };
+
+/// Common Liferay Workspace product keys (`liferay.workspace.product`).
+pub const LIFERAY_PRODUCTS: &[(&str, &str)] = &[
+    ("dxp-2025.q1.0", "Liferay DXP 2025 Q1"),
+    ("dxp-2024.q4.0", "Liferay DXP 2024 Q4"),
+    ("dxp-2024.q3.0", "Liferay DXP 2024 Q3"),
+    ("portal-7.4-ga129", "Liferay Portal 7.4 CE GA129"),
+    ("portal-7.4-ga125", "Liferay Portal 7.4 CE GA125"),
+    ("dxp-7.3-u36", "Liferay DXP 7.3 Update 36"),
+    ("portal-7.3-ga8", "Liferay Portal 7.3 CE GA8"),
+    ("custom", "Enter a custom product version…"),
+];
 
 /// Blade CLI module templates offered in `Liferay: Create Module`.
 pub const BLADE_TEMPLATES: &[(&str, &str)] = &[
@@ -21,9 +34,11 @@ pub const BLADE_TEMPLATES: &[(&str, &str)] = &[
     ("rest-builder", "Headless REST Builder (OpenAPI)"),
     ("fragment", "JSP Host Fragment module"),
     ("portlet-configuration-icon", "Portlet Configuration Icon"),
+    ("control-menu-entry", "Product / Control Menu Entry"),
     ("activator", "OSGi Bundle Activator"),
     ("theme", "Liferay Theme"),
     ("form-field", "DDM Form Field"),
+    ("npm-react-portlet", "React Portlet (npm)"),
 ];
 
 /// Resolves the preferred build runner program and initial args (`blade gw ...`, `./gradlew ...`, or `gradle ...`).
@@ -221,6 +236,190 @@ pub fn run_workspace_task(
     Ok(Some(format!("Running `{runner} {}`", args.join(" "))))
 }
 
+/// Joins a parent directory and child name using the parent's path separator.
+pub fn join_path(parent: &str, name: &str) -> String {
+    let sep = if parent.contains('\\') && !parent.contains('/') { '\\' } else { '/' };
+    let clean_parent = parent.trim_end_matches(['/', '\\']);
+    let clean_name = name.trim_matches(['/', '\\']);
+    format!("{clean_parent}{sep}{clean_name}")
+}
+
+/// Builds the `blade init` argument list for creating a Liferay Workspace.
+///
+/// `blade init` treats the positional argument as a workspace name relative to `--base`,
+/// so `parent_dir` is passed via `--base` and `ws_name` as the positional name.
+pub fn build_blade_init_args(parent_dir: &str, build_tool: &str, product: &str, ws_name: &str) -> Vec<String> {
+    vec![
+        "init".to_owned(),
+        "--base".to_owned(),
+        parent_dir.to_owned(),
+        "-b".to_owned(),
+        build_tool.to_owned(),
+        "-v".to_owned(),
+        product.to_owned(),
+        ws_name.to_owned(),
+    ]
+}
+
+/// Interactive wizard to create a brand-new Liferay Workspace project via Blade CLI
+/// and open it in OpenIDEA (`Liferay: New Liferay Workspace…`).
+pub fn new_workspace_wizard() -> Result<Option<String>, Error> {
+    let Some(parent_dir) = host::pick_directory("Select parent folder for the new Liferay Workspace", None)? else {
+        return Err(Error::Cancelled);
+    };
+
+    let Some(ws_name) = host::input("Liferay Workspace name", Some("my-liferay-workspace"))? else {
+        return Err(Error::Cancelled);
+    };
+    let ws_name = ws_name.trim();
+    if ws_name.is_empty() || ws_name.contains(['/', '\\']) {
+        return Err(Error::Invalid("Workspace name must be a valid folder name".into()));
+    }
+
+    let build_choices = vec![
+        PickItem::new("gradle", "Gradle").description("Recommended — Liferay Gradle Workspace"),
+        PickItem::new("maven", "Maven").description("Liferay Maven Workspace"),
+    ];
+    let Some(build_tool) = host::pick("Select build tool", &build_choices)? else {
+        return Err(Error::Cancelled);
+    };
+
+    let product = pick_liferay_product()?;
+
+    let target_dir = join_path(&parent_dir, ws_name);
+    let args = build_blade_init_args(&parent_dir, &build_tool, &product, ws_name);
+    let cmd = Command::new("blade").args(&args);
+
+    let task = host::begin_task(&format!("Creating Liferay Workspace '{ws_name}'…"), true);
+    task.report(0, None, Some(&format!("Running blade init ({product}, {build_tool})…")));
+
+    let _ = host::output_clear("Liferay");
+    let _ = host::output_append("Liferay", &format!("$ blade {}\n", args.join(" ")));
+    let _ = host::output_reveal("Liferay");
+
+    let output = match host::run_command(&cmd, None, None) {
+        Ok(out) => out,
+        Err(Error::Denied(cap)) => {
+            host::notify(
+                NotificationLevel::Warning,
+                "Blade CLI Permission Required",
+                &format!("Grant `{cap}` in Settings › Plugins › Liferay to create Liferay Workspaces with Blade CLI."),
+            );
+            let _ = host::open_permissions();
+            return Err(Error::Denied(cap));
+        }
+        Err(e) => {
+            let _ = host::output_append("Liferay", &format!("Error: {e}\n"));
+            return Err(Error::Failed(format!(
+                "Failed to run `blade init`: {e}. Make sure Blade CLI is installed and on PATH."
+            )));
+        }
+    };
+
+    if !output.stdout.is_empty() {
+        let _ = host::output_append("Liferay", &output.stdout);
+    }
+    if !output.stderr.is_empty() {
+        let _ = host::output_append("Liferay", &output.stderr);
+    }
+
+    let combined_out = format!("{}\n{}", output.stdout, output.stderr);
+    let has_blade_exception = combined_out.contains("Exception:") || combined_out.contains("java.nio.file.InvalidPathException");
+    if output.status != Some(0) || has_blade_exception {
+        let code_str = output.status.map_or_else(|| "signal".to_owned(), |c| c.to_string());
+        return Err(Error::Failed(format!(
+            "`blade init` failed (status {code_str}) — see Output: Liferay for details"
+        )));
+    }
+
+    drop(task);
+
+    let open_choices = vec![
+        PickItem::new("new", "Open in New Window").description(&target_dir),
+        PickItem::new("current", "Open in Current Window").description(&target_dir),
+        PickItem::new("none", "Don't Open Yet"),
+    ];
+    if let Some(choice) = host::pick("Liferay Workspace created — Open project?", &open_choices)? {
+        match choice.as_str() {
+            "new" => host::open_project(&target_dir, true)?,
+            "current" => host::open_project(&target_dir, false)?,
+            _ => {}
+        }
+    }
+
+    Ok(Some(format!("Created Liferay Workspace `{ws_name}` ({product}) at {target_dir}")))
+}
+
+fn pick_liferay_product() -> Result<String, Error> {
+    let (mut list, mut source) = releases::fetch_releases(false);
+    let mut show_all = false;
+
+    loop {
+        let filtered: Vec<&LiferayRelease> = if show_all {
+            list.iter().collect()
+        } else {
+            let promoted: Vec<&LiferayRelease> = list.iter().filter(|r| r.promoted).collect();
+            if promoted.is_empty() { list.iter().collect() } else { promoted }
+        };
+
+        let mut items: Vec<PickItem> = filtered
+            .iter()
+            .map(|r| {
+                let mut desc = r.product_version.clone();
+                if r.promoted {
+                    desc.push_str(" (promoted)");
+                }
+                PickItem::new(&r.release_key, &r.release_key).description(&desc)
+            })
+            .collect();
+
+        if !show_all {
+            items.push(
+                PickItem::new("__all__", "Show all versions (including older / unpromoted)…")
+                    .description("Load complete Liferay releases catalog"),
+            );
+        }
+        items.push(
+            PickItem::new("__custom__", "Enter custom product version…")
+                .description("Type any liferay.workspace.product key"),
+        );
+
+        let title = if show_all {
+            format!("Select Liferay Product Version — All ({}, {source})", filtered.len())
+        } else {
+            format!("Select Liferay Product Version — Promoted ({}, {source})", filtered.len())
+        };
+
+        let Some(choice) = host::pick(&title, &items)? else {
+            return Err(Error::Cancelled);
+        };
+
+        match choice.as_str() {
+            "__all__" => {
+                show_all = true;
+                if source == "blade init --list" {
+                    let (all_list, all_src) = releases::fetch_releases(true);
+                    list = all_list;
+                    source = all_src;
+                }
+            }
+            "__custom__" => {
+                let Some(custom) =
+                    host::input("Enter Liferay product key (e.g. dxp-2025.q1.0 or portal-7.4-ga129)", None)?
+                else {
+                    return Err(Error::Cancelled);
+                };
+                let trimmed = custom.trim().to_owned();
+                if trimmed.is_empty() {
+                    return Err(Error::Invalid("Liferay product version cannot be empty".into()));
+                }
+                return Ok(trimmed);
+            }
+            _ => return Ok(choice),
+        }
+    }
+}
+
 /// Interactive Blade CLI module generator (`Liferay: Create Module`).
 pub fn create_module_wizard(ctx: &Invocation) -> Result<Option<String>, Error> {
     let project = ctx.project().ok_or_else(|| Error::Failed("No open project".into()))?;
@@ -250,8 +449,31 @@ pub fn create_module_wizard(ctx: &Invocation) -> Result<Option<String>, Error> {
         .arg("-t")
         .arg(&template)
         .arg("-p")
-        .arg(pkg.trim())
-        .arg(name);
+        .arg(pkg.trim());
+
+    if template == "fragment" {
+        let Some(host_bsn) = host::input("Host Bundle Symbolic Name", Some("com.liferay.login.web"))? else {
+            return Err(Error::Cancelled);
+        };
+        let Some(host_ver) = host::input("Host Bundle Version", Some("5.0.0"))? else {
+            return Err(Error::Cancelled);
+        };
+        cmd = cmd
+            .arg("-h")
+            .arg(host_bsn.trim())
+            .arg("-H")
+            .arg(host_ver.trim());
+    } else if matches!(template.as_str(), "mvc-portlet" | "panel-app" | "service" | "rest") {
+        let default_cls = to_pascal_case(name);
+        if let Some(cls) = host::input("Main class name (optional)", Some(&default_cls))? {
+            let cls = cls.trim();
+            if !cls.is_empty() {
+                cmd = cmd.arg("-c").arg(cls);
+            }
+        }
+    }
+
+    cmd = cmd.arg(name);
 
     // Place in workspace modules dir if it exists
     if project.exists(&ws.modules_dir).unwrap_or(false) {
@@ -260,6 +482,19 @@ pub fn create_module_wizard(ctx: &Invocation) -> Result<Option<String>, Error> {
 
     host::open_terminal_session("liferay-blade-create", &format!("Blade: create {name}"), &cmd)?;
     Ok(Some(format!("Creating Liferay `{template}` module `{name}`")))
+}
+
+fn to_pascal_case(s: &str) -> String {
+    s.split(['-', '_', ' '])
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                None => String::new(),
+            }
+        })
+        .collect()
 }
 
 /// Starts, debugs, or stops the detected Liferay Server (Tomcat / WildFly) or via `blade server`.
@@ -350,6 +585,7 @@ pub fn tail_server_logs(ctx: &Invocation) -> Result<Option<String>, Error> {
 pub fn suggest_run_anything(prefix: &str, text: &str) -> Vec<RunAnythingItem> {
     let candidates: &[(&str, &str)] = if prefix == "blade" {
         &[
+            ("blade init -v dxp-2025.q1.0", "Create a new Liferay Workspace"),
             ("blade gw deploy", "Build and deploy all workspace modules"),
             ("blade gw watch", "Watch modules and hot-deploy changes"),
             ("blade gw buildService", "Run Service Builder across modules"),
@@ -363,6 +599,7 @@ pub fn suggest_run_anything(prefix: &str, text: &str) -> Vec<RunAnythingItem> {
         ]
     } else {
         &[
+            ("liferay new", "Create a new Liferay Workspace (wizard)"),
             ("liferay deploy", "Deploy workspace modules"),
             ("liferay watch", "Watch and hot-deploy modules"),
             ("liferay buildService", "Run Service Builder"),
@@ -409,6 +646,7 @@ pub fn execute_run_anything(project_root: &str, prefix: &str, line: &str) -> boo
             .map(resolve_build_runner)
             .unwrap_or_else(|| ("blade".to_owned(), vec!["gw".to_owned()]));
         match sub {
+            "new" => return new_workspace_wizard().is_ok(),
             "deploy" | "watch" | "buildService" | "initBundle" => {
                 args.push(sub.to_owned());
                 let cmd = Command::new(&runner).args(&args);

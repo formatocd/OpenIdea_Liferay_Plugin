@@ -133,7 +133,7 @@ pub fn hover_properties(doc: &Document, at: Position) -> Option<Hover> {
         .map(|(k, desc)| Hover::new(format!("**`{k}`**\n\n{desc}")))
 }
 
-/// Completion for `liferay.workspace.*` keys in `gradle.properties`.
+/// Completion for `liferay.workspace.*` keys and `liferay.workspace.product=` values in `gradle.properties`.
 pub fn completion_properties(doc: &Document, at: Position) -> Vec<CompletionItem> {
     if !is_gradle_properties(&doc.path) {
         return Vec::new();
@@ -143,7 +143,20 @@ pub fn completion_properties(doc: &Document, at: Position) -> Vec<CompletionItem
     };
     let line_start = doc.text[..off].rfind('\n').map_or(0, |i| i + 1);
     let before = &doc.text[line_start..off];
-    if before.contains('=') {
+    if let Some((key, val)) = before.split_once('=') {
+        if key.trim() == "liferay.workspace.product" {
+            let typed = val.trim();
+            return crate::releases::cached_releases()
+                .into_iter()
+                .filter(|r| typed.is_empty() || r.release_key.contains(typed))
+                .take(100)
+                .map(|r| {
+                    let mut item = CompletionItem::new(&r.release_key, CompletionKind::Value);
+                    item.detail = Some(r.product_version);
+                    item
+                })
+                .collect();
+        }
         return Vec::new();
     }
     let typed = before.trim();
