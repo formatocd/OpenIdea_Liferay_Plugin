@@ -16,6 +16,7 @@ activation = [
     "on-file:**/service.xml",
     "on-file:**/gradle.properties",
     "on-view:liferay-workspace",
+    "on-event:terminal-exited",
     "on-command:*",
 ]
 

@@ -34,6 +34,7 @@ impl Plugin for LiferayPlugin {
     fn activate(&mut self, ctx: &Context) -> Result<(), Error> {
         if ctx.has("events") {
             let _ = host::subscribe(EventKind::FileSaved);
+            let _ = host::subscribe(EventKind::FilesChanged);
         }
         Ok(())
     }
@@ -59,16 +60,42 @@ impl Plugin for LiferayPlugin {
     }
 
     fn handle_events(&mut self, events: &[Event], _ctx: &Invocation) {
+        let mut should_refresh = false;
         for event in events {
-            if let Event::FileSaved(path) = event {
+            if let Some(term) = event.terminal_exited() {
+                if term.key.starts_with("liferay-") {
+                    should_refresh = true;
+                }
+            } else if event.run_exited().is_some() {
+                should_refresh = true;
+            } else if let Event::FileSaved(path) = event {
                 let norm = path.replace('\\', "/");
                 if norm.ends_with("/bnd.bnd")
                     || norm.ends_with("/service.xml")
                     || norm.ends_with("/gradle.properties")
                 {
-                    host::refresh_view(view::VIEW_ID);
+                    should_refresh = true;
+                }
+            } else if let Event::FilesChanged(batch) = event {
+                if batch
+                    .created
+                    .iter()
+                    .chain(&batch.modified)
+                    .chain(&batch.removed)
+                    .any(|p| {
+                        let norm = p.replace('\\', "/");
+                        norm.ends_with("/bnd.bnd")
+                            || norm.ends_with("/service.xml")
+                            || norm.ends_with("/gradle.properties")
+                            || norm.contains("/bundles/")
+                    })
+                {
+                    should_refresh = true;
                 }
             }
+        }
+        if should_refresh {
+            host::refresh_view(view::VIEW_ID);
         }
     }
 }
