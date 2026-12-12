@@ -109,17 +109,26 @@ pub fn render(ctx: &Invocation) -> Result<View, Error> {
             .detail(&format!("{} detected", ws.modules.len()))
             .expandable(true),
     );
-    for m in &ws.modules {
-        let mut detail_parts = vec![m.kind.label().to_owned()];
-        if let Some(ref ver) = m.version {
-            detail_parts.push(format!("v{ver}"));
-        }
+    if ws.modules.is_empty() {
         items.push(
-            TreeItem::new(&format!("module:{}", m.rel_dir), &m.name)
+            TreeItem::new("action:create-module-empty", "No modules yet — Create Module…")
                 .parent("section:modules")
-                .detail(&detail_parts.join(" · "))
-                .icon("module"),
+                .detail("Double-click to run Blade CLI wizard")
+                .icon("add"),
         );
+    } else {
+        for m in &ws.modules {
+            let mut detail_parts = vec![m.kind.label().to_owned()];
+            if let Some(ref ver) = m.version {
+                detail_parts.push(format!("v{ver}"));
+            }
+            items.push(
+                TreeItem::new(&format!("module:{}", m.rel_dir), &m.name)
+                    .parent("section:modules")
+                    .detail(&detail_parts.join(" · "))
+                    .icon("module"),
+            );
+        }
     }
 
     let status = format!("{} · {} module(s)", product_label, ws.modules.len());
@@ -169,7 +178,7 @@ pub fn handle(event: ViewEvent, ctx: &Invocation) -> Result<(), Error> {
                 server::run_workspace_task(ctx, "watch", None)?;
                 Ok(())
             }
-            "action:create-module" => {
+            "action:create-module" | "action:create-module-empty" => {
                 server::create_module_wizard(ctx)?;
                 Ok(())
             }
