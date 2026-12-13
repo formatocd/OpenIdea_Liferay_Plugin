@@ -48,3 +48,22 @@ openidea-plugin link
 ```
 
 Después, en OpenIDEA ve a **Settings › Plugins** y pulsa **Reload** (o instala el `.oiplugin` generado con `openidea-plugin pack`).
+
+## Capabilities & Permissions
+
+In accordance with OpenIDEA's plugin security model, this plugin requests the following capabilities:
+
+| Capability | Required / Optional | Reason |
+| --- | --- | --- |
+| `project.read` | Required | Reads Liferay Workspace metadata (`gradle.properties`, `settings.gradle`, `pom.xml`), `bnd.bnd`, `service.xml`, `.config`, and `Language.properties` files. |
+| `storage` | Required | Remembers the selected Liferay bundle path and workspace preferences. |
+| `project.write` | Optional | Creates module configuration files and applies quick-fix edits when requested by the user. |
+| `events` | Optional | Refreshes the Liferay Workspace tool window automatically when project files change or tasks finish. |
+| `net:releases-cdn.liferay.com` | Optional | Fetches Liferay's official `releases.json` catalog to populate Liferay product versions in the New Project wizard and `gradle.properties` completion (falls back to built-in versions when denied or offline). |
+| `process:blade` | Optional | Runs Blade CLI (`blade init`, `blade create`, `blade gw ...`) to create workspaces, scaffold modules, and run workspace tasks. |
+| `process:gradle` | Optional | Runs Gradle tasks (`initBundle`, `deploy`, `watch`, `buildService`) when no Gradle wrapper is present. |
+| `process:gradlew` | Optional | Runs the Liferay Workspace Gradle wrapper (`./gradlew`). |
+| `process:catalina.sh` | Optional | Starts, debugs (JDWP), and stops the Liferay Tomcat bundle. |
+| `process:standalone.sh` | Optional | Starts and debugs (JDWP) the Liferay WildFly bundle. |
+| `process:tail` | Optional | Streams Liferay server log files into an OpenIDEA log tab. |
+
