@@ -67,3 +67,14 @@ In accordance with OpenIDEA's plugin security model, this plugin requests the fo
 | `process:standalone.sh` | Optional | Starts and debugs (JDWP) the Liferay WildFly bundle. |
 | `process:tail` | Optional | Streams Liferay server log files into an OpenIDEA log tab. |
 
+### Network use (`releases.json`)
+
+- **When it happens:** When you open the **New Project › Liferay Workspace** wizard or run **Liferay: New Liferay Workspace…**.
+- **Destination:** Read-only HTTPS `GET` to `https://releases-cdn.liferay.com/releases.json` (official Liferay releases catalog).
+- **If denied or offline:** The plugin falls back cleanly in order to: (1) the locally cached catalog in plugin storage (if previously fetched), (2) `blade init -l` (when `process:blade` is granted), and (3) a built-in static list of Liferay product versions.
+
+### Debugger binding (JDWP)
+
+- **Default (loopback only):** Both the generated **Liferay Tomcat: Debug** run configuration and the **Liferay: Debug Server (JDWP)** command bind `JPDA_ADDRESS` to `127.0.0.1:<debugPort>` (default `127.0.0.1:8000`), so only local clients on your machine can attach.
+- **Remote debugging (opt-in):** To listen on all interfaces (`*:<debugPort>`), explicitly enable **Settings › Plugins › Liferay › Allow remote JDWP debugger connections** (`debugAllowRemote = true`). Only enable this on trusted networks.
+

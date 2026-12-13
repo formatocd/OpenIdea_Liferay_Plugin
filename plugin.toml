@@ -1,11 +1,11 @@
 id = "formatocd.liferay"
 name = "Liferay"
-version = "0.1.0"
+version = "0.1.1"
 description = "Liferay DXP and Portal development support for OpenIDEA: Liferay Workspace detection, Gradle/Blade CLI tasks, Tomcat/WildFly server control, bnd.bnd language, service.xml navigation and inspections, OSGi .config and Language.properties."
 authors = ["Carlos Durán (formatocd)"]
 homepage = "https://github.com/formatocd/OpenIdea_Liferay_Plugin"
 license = "Apache-2.0"
-change-notes = "0.1.0 — initial release: Liferay Workspace & Blade/Gradle integration, server run configurations, bnd.bnd language, service.xml inspections & navigation, OSGi .config & Language.properties support, Liferay tool window."
+change-notes = "0.1.1 — bind Tomcat JDWP debugger to loopback (127.0.0.1) by default with explicit debugAllowRemote opt-in; document release-catalog network use, fallbacks, and debug binding in packaged README."
 categories = ["frameworks", "languages", "tools"]
 icon = "icons/liferay.svg"
 engines.openidea = "^1.19"

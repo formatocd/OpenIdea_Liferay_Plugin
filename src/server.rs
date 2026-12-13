@@ -41,6 +41,16 @@ pub const BLADE_TEMPLATES: &[(&str, &str)] = &[
     ("npm-react-portlet", "React Portlet (npm)"),
 ];
 
+/// Returns the Tomcat JDWP bind address: loopback (`127.0.0.1:<port>`) by default, or
+/// wildcard (`*:<port>`) only when the user explicitly opts in via `debugAllowRemote`.
+pub fn jdwp_address(debug_port: u16, allow_remote: bool) -> String {
+    if allow_remote {
+        format!("*:{debug_port}")
+    } else {
+        format!("127.0.0.1:{debug_port}")
+    }
+}
+
 /// Resolves the preferred build runner program and initial args (`blade gw ...`, `./gradlew ...`, or `gradle ...`).
 pub fn resolve_build_runner(ws: &WorkspaceInfo) -> (String, Vec<String>) {
     let pref = host::setting_string("buildTool").unwrap_or_else(|| "auto".to_owned());
@@ -70,6 +80,7 @@ pub fn build_execution_configurations(project_root: &str) -> Vec<PluginExecution
 
     let (runner, prefix_args) = resolve_build_runner(&ws);
     let debug_port = host::setting_number("debugPort").map(|n| n as u16).unwrap_or(8000);
+    let allow_remote = host::setting_bool("debugAllowRemote").unwrap_or(false);
     let mut configs = Vec::new();
 
     let mut add_gradle_task = |id: &str, name: &str, task: &str, pty: bool| {
@@ -131,7 +142,7 @@ pub fn build_execution_configurations(project_root: &str) -> Vec<PluginExecution
                             framework: Some("liferay-server".to_owned()),
                         },
                         env: vec![
-                            ("JPDA_ADDRESS".to_owned(), format!("*:{debug_port}")),
+                            ("JPDA_ADDRESS".to_owned(), jdwp_address(debug_port, allow_remote)),
                             ("JPDA_TRANSPORT".to_owned(), "dt_socket".to_owned()),
                         ],
                         debugger: None,
@@ -502,6 +513,7 @@ pub fn control_server(ctx: &Invocation, action: &str) -> Result<Option<String>, 
     let project = ctx.project().ok_or_else(|| Error::Failed("No open project".into()))?;
     let ws = inspect_workspace(&project);
     let debug_port = host::setting_number("debugPort").map(|n| n as u16).unwrap_or(8000);
+    let allow_remote = host::setting_bool("debugAllowRemote").unwrap_or(false);
 
     if !ws.has_bundle {
         host::notify(
@@ -522,7 +534,7 @@ pub fn control_server(ctx: &Invocation, action: &str) -> Result<Option<String>, 
                     Command::new("catalina.sh")
                         .arg("jpda")
                         .arg("run")
-                        .env("JPDA_ADDRESS", &format!("*:{debug_port}"))
+                        .env("JPDA_ADDRESS", &jdwp_address(debug_port, allow_remote))
                         .env("JPDA_TRANSPORT", "dt_socket"),
                 ),
                 "stop" => ("Liferay Tomcat Stop", Command::new("catalina.sh").arg("stop")),

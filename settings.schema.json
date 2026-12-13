@@ -16,10 +16,16 @@
     "debugPort": {
       "type": "integer",
       "title": "JDWP Debug Port",
-      "description": "TCP port used when starting Liferay Server in Debug mode.",
+      "description": "TCP port used when starting Liferay Server in Debug mode (bound to 127.0.0.1 by default).",
       "default": 8000,
       "minimum": 1024,
       "maximum": 65535
+    },
+    "debugAllowRemote": {
+      "type": "boolean",
+      "title": "Allow remote JDWP debugger connections",
+      "description": "Bind the Tomcat JDWP debugger to all interfaces (*:<port>) instead of loopback (127.0.0.1:<port>). Only enable this on trusted networks.",
+      "default": false
     },
     "serverType": {
       "type": "string",

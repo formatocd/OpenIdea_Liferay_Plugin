@@ -322,7 +322,17 @@ mod tests {
         let mut plugin = LiferayPlugin;
         let configs = plugin.execution_configurations("/project");
         assert!(configs.iter().any(|c| c.launch.config.id == "liferay-deploy"));
-        assert!(configs.iter().any(|c| c.launch.config.id == "liferay-server-debug"));
+        let debug_cfg = configs
+            .iter()
+            .find(|c| c.launch.config.id == "liferay-server-debug")
+            .expect("expected liferay-server-debug configuration");
+        assert!(
+            debug_cfg.launch.env.iter().any(|(k, v)| k == "JPDA_ADDRESS" && v == "127.0.0.1:8000"),
+            "Tomcat debug configuration must bind to loopback by default, got: {:?}",
+            debug_cfg.launch.env
+        );
+        assert_eq!(server::jdwp_address(8000, false), "127.0.0.1:8000");
+        assert_eq!(server::jdwp_address(8000, true), "*:8000");
 
         let suggestions = plugin.suggest("/project", "blade", "blade gw");
         assert!(suggestions.iter().any(|s| s.label == "blade gw deploy"));
