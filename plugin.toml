@@ -1,11 +1,11 @@
 id = "formatocd.liferay"
 name = "Liferay"
-version = "0.1.1"
+version = "0.1.2"
 description = "Liferay DXP and Portal development support for OpenIDEA: Liferay Workspace detection, Gradle/Blade CLI tasks, Tomcat/WildFly server control, bnd.bnd language, service.xml navigation and inspections, OSGi .config and Language.properties."
 authors = ["Carlos Durán (formatocd)"]
 homepage = "https://github.com/formatocd/OpenIdea_Liferay_Plugin"
 license = "Apache-2.0"
-change-notes = "0.1.1 — bind Tomcat JDWP debugger to loopback (127.0.0.1) by default with explicit debugAllowRemote opt-in; document release-catalog network use, fallbacks, and debug binding in packaged README."
+change-notes = "0.1.2 — compatible with OpenIDEA 0.1.59+ (defers contributes.projectGenerators until l0ng-ai/openidea#9885 ships); Tomcat JDWP bound to loopback (127.0.0.1) by default with debugAllowRemote opt-in; documented network and debug permissions in README."
 categories = ["frameworks", "languages", "tools"]
 icon = "icons/liferay.svg"
 engines.openidea = "^1.19"
@@ -49,9 +49,9 @@ optional = [
 "process:tail" = "Streams Liferay server log files into an OpenIDEA log tab."
 
 # --- Project Generators (Welcome / File > New Project) ------------------------
-
-[[contributes.projectGenerators]]
-path = "generators/liferay.toml"
+# Re-enabled once l0ng-ai/openidea#9885 ships in a released OpenIDEA version.
+# [[contributes.projectGenerators]]
+# path = "generators/liferay.toml"
 
 # --- Languages ----------------------------------------------------------------
 
