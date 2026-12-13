@@ -1,8 +1,9 @@
-id = "community.liferay"
+id = "formatocd.liferay"
 name = "Liferay"
 version = "0.1.0"
 description = "Liferay DXP and Portal development support for OpenIDEA: Liferay Workspace detection, Gradle/Blade CLI tasks, Tomcat/WildFly server control, bnd.bnd language, service.xml navigation and inspections, OSGi .config and Language.properties."
-authors = ["Carlos"]
+authors = ["Carlos Durán (formatocd)"]
+homepage = "https://github.com/formatocd/OpenIdea_Liferay_Plugin"
 license = "Apache-2.0"
 change-notes = "0.1.0 — initial release: Liferay Workspace & Blade/Gradle integration, server run configurations, bnd.bnd language, service.xml inspections & navigation, OSGi .config & Language.properties support, Liferay tool window."
 categories = ["frameworks", "languages", "tools"]
